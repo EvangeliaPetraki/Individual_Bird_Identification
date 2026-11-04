@@ -1,0 +1,29 @@
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local environment variables
+.env
+.env.*
+
+# Dataset and generated results
+/Data/
+/Call Embeddings/
+/Call_Embeddings/
+/Analysis/
+
+# Downloaded model files
+*.tflite
+*.onnx
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
