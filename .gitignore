@@ -14,6 +14,7 @@ env/
 
 # Dataset and generated results
 /Data/
+/Old results/
 /Song Embeddings/
 /Call Embeddings/
 /Analysis/
