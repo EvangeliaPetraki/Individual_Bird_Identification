@@ -1,4 +1,3 @@
-from pathlib import Path
 import matplotlib
 # Use a noninteractive plotting backend so figures can be saved without opening windows.
 matplotlib.use("Agg")
@@ -10,35 +9,26 @@ from sklearn.cluster import HDBSCAN
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import normalize
 
-from pipeline_config import EMBEDDINGS_DIR, ANALYSIS_DIR
+from pipeline_config import VOCALIZATION, EMBEDDINGS_DIR, ANALYSIS_DIR
 
-TABLE_PATH = ANALYSIS_DIR / "analysis_table.csv"
-OUTPUT_DIR = ANALYSIS_DIR / "HDBSCAN"
-
-# # Resolve paths relative to this script, regardless of the terminal working directory.
-# PROJECT_DIR = Path(__file__).resolve().parent
-# TABLE_PATH = PROJECT_DIR / "Analysis" / "analysis_table.csv"
-# EMBEDDINGS_DIR = PROJECT_DIR / "Call_Embeddings"
-# OUTPUT_DIR = PROJECT_DIR / "Analysis"/ "HDBSCAN"
-
-# Smallest permitted cluster: groups containing fewer than five calls are not retained.
+# Smallest permitted cluster: groups containing fewer than five vocalizations are not retained.
 MIN_CLUSTER_SIZE = 5
-# Density is estimated using three neighbors including the call itself; larger values are more conservative.
+# Density is estimated using three neighbors including the vocalization itself; larger values are more conservative.
 MIN_SAMPLES = 3
 # Keep enough principal components to explain at least 95% of the normalized embedding variance.
 PCA_VARIANCE = 0.95
 
 # Load one embedding per table row, preserving the row order so labels remain aligned.
-def load_embeddings(table): 
+def load_embeddings(table, EMBEDDINGS_DIR): 
     vectors = []
 
-    # Load the embeddings for each call in the table
+    # Load the embeddings for each vocalization in the table
     for filename in table["embedding_file"]:
         path = EMBEDDINGS_DIR / filename
         # Read the numeric .npy array without allowing serialized Python objects.
         vector = np.load(path, allow_pickle=False)
 
-        # Require a feature vector for each call rather than a matrix of window embeddings.
+        # Require a feature vector for each vocalization rather than a matrix of window embeddings.
         if vector.ndim !=1:
             raise ValueError(f"Expected a 1D embedding: {path}")
 
@@ -53,16 +43,16 @@ def load_embeddings(table):
         vectors.append(vector)
 
     # Check that all vectors have the same dimension
-    # Stack calls into rows and features into columns; convert to double precision for numerical processing.
+    # Stack vocalizations into rows and features into columns; convert to double precision for numerical processing.
     return np.stack(vectors).astype(np.float64)
 
-# Recolor the same two-dimensional call coordinates using a selected label column.
+# Recolor the same two-dimensional vocalization coordinates using a selected label column.
 def plot_categories(ax, coordinates, categories, title): 
 
     # Use strings consistently for category comparisons, sorting, and legend labels.
     categories = np.array(categories).astype(str)
 
-    # Sort integer labels numerically before text labels, avoiding an order such as 1, 10, 2.
+    # Sort integer labels numerivocalizationy before text labels, avoiding an order such as 1, 10, 2.
     def sort_key(value): 
         try: 
             return (0, int(value))
@@ -77,12 +67,12 @@ def plot_categories(ax, coordinates, categories, title):
     colors = plt.get_cmap("turbo", max(len(values), 2))
 
     for index, value in enumerate(values): 
-        # Select only the calls belonging to the current category.
+        # Select only the vocalizations belonging to the current category.
         mask = categories == value
         # Treat -1 as unassigned only in the cluster panel, rather than as a biological category.
         is_noise = title == "HDBSCAN cluster" and value == "-1"
 
-        # Draw the selected calls; positions are shared across panels while colors reflect this category.
+        # Draw the selected vocalizations; positions are shared across panels while colors reflect this category.
         ax.scatter(
             # Use the first display principal component for horizontal positions.
             coordinates[mask, 0],
@@ -90,9 +80,9 @@ def plot_categories(ax, coordinates, categories, title):
             coordinates[mask, 1],
             # Set marker area in squared points.
             s = 22, 
-            # Make points partly transparent so overlapping calls are easier to see.
+            # Make points partly transparent so overlapping vocalizations are easier to see.
             alpha = 0.7,
-            # Show unassigned calls in gray and assigned categories in their allocated colors.
+            # Show unassigned vocalizations in gray and assigned categories in their allocated colors.
             color = "lightgray" if is_noise else colors(index), 
             label = "Noise (-1)"if is_noise else value,
             # Omit marker outlines to reduce clutter.
@@ -125,7 +115,7 @@ def plot_categories(ax, coordinates, categories, title):
         )
 
 # Cluster the supplied features, then save assignments, biological compositions, and display plots.
-def run_experiment(table, features, coordinates, name, representation, retained_variance):
+def run_experiment(table, features, coordinates, name, representation, retained_variance, OUTPUT_DIR):
     folder = OUTPUT_DIR / name
     # Create the experiment directory and any missing parents; allow an existing output directory.
     folder.mkdir(parents=True, exist_ok=True)
@@ -141,7 +131,7 @@ def run_experiment(table, features, coordinates, name, representation, retained_
                     allow_single_cluster = False,
                     )
 
-    # Fit the density hierarchy and assign a cluster ID to each call; -1 denotes an unassigned call.
+    # Fit the density hierarchy and assign a cluster ID to each vocalization; -1 denotes an unassigned vocalization.
     labels = model.fit_predict(features)
 
     # Keep the input metadata intact while adding experiment-specific results.
@@ -152,7 +142,7 @@ def run_experiment(table, features, coordinates, name, representation, retained_
     results["plot_pc1"] = coordinates[:,0]
     results["plot_pc2"] = coordinates[:,1]
 
-    # Save call-level metadata, cluster assignments, membership strengths, and display coordinates.
+    # Save vocalization-level metadata, cluster assignments, membership strengths, and display coordinates.
     results.to_csv(
         folder / "cluster_assignmends.csv",
         # Exclude the pandas row index from the exported CSV.
@@ -161,9 +151,9 @@ def run_experiment(table, features, coordinates, name, representation, retained_
         encoding = "utf-8-sig",
     )
 
-    #Include noise (-1) so that unassigned calls remain visible
-    for category in ["call_type", "individual_id", "population"]:
-        # Count calls for each cluster-by-label combination; this reveals each cluster's biological composition.
+    #Include noise (-1) so that unassigned vocalizations remain visible
+    for category in ["vocalization_type", "individual_id", "population"]:
+        # Count vocalizations for each cluster-by-label combination; this reveals each cluster's biological composition.
         counts = pd.crosstab(
             results["cluster"],
             results[category], 
@@ -174,14 +164,14 @@ def run_experiment(table, features, coordinates, name, representation, retained_
             encoding = "utf-8-sig"
         )
 
-    # Summarize each cluster, including the unassigned group, using total calls and distinct label counts.
+    # Summarize each cluster, including the unassigned group, using total vocalizations and distinct label counts.
     cluster_summary = results.groupby("cluster").agg(
-        # Count rows, so repeated calls from the same individual each contribute one observation.
-        n_calls = ("embedding_file", "size"),
-        # Count distinct contributing birds rather than the number of their calls.
+        # Count rows, so repeated vocalizations from the same individual each contribute one observation.
+        n_vocalizations = ("embedding_file", "size"),
+        # Count distinct contributing birds rather than the number of their vocalizations.
         n_individuals = ("individual_id", "nunique"),
         n_populations = ("population", "nunique"),
-        n_call_types = ("call_type", "nunique"),
+        n_vocalization_types = ("vocalization_type", "nunique"),
     )
     cluster_summary.to_csv(
         folder / "cluster_summary.csv",
@@ -191,14 +181,14 @@ def run_experiment(table, features, coordinates, name, representation, retained_
 
     # Count distinct assigned cluster IDs while excluding the noise label.
     n_clusters = len(set(labels) - {-1})
-    # The mean of this Boolean mask is the proportion of calls left unassigned.
+    # The mean of this Boolean mask is the proportion of vocalizations left unassigned.
     noise_fraction = float(np.mean(labels ==-1))
 
     # Record settings and results for the combined experiment-summary CSV.
     summary = {
         "experiment": name,
         "representation": representation,
-        "n_calls": len(results),
+        "n_vocalizations": len(results),
         "n_features": features.shape[1],
         "pca_retained_variance": retained_variance,
         "min_cluster_size": MIN_CLUSTER_SIZE,
@@ -215,7 +205,7 @@ def run_experiment(table, features, coordinates, name, representation, retained_
 
     panels = [
         ("cluster", "HDBSCAN cluster"),
-        ("call_type", "Call type"),
+        ("vocalization_type", "Vocalization type"),
         ("individual_id", "Individual ID"),
         ("population", "Population"),
     ]
@@ -249,7 +239,12 @@ def run_experiment(table, features, coordinates, name, representation, retained_
     # Return experiment-level results for collection in the combined summary table.
     return summary
 
+
 def main():
+    
+    TABLE_PATH = ANALYSIS_DIR / "analysis_table.csv"
+    OUTPUT_DIR = ANALYSIS_DIR / "HDBSCAN"
+
     table = pd.read_csv(
         TABLE_PATH, 
         # Read metadata as text so IDs and population labels remain categorical strings.
@@ -262,7 +257,7 @@ def main():
         "embedding_file",
         "individual_id",
         "population",
-        "call_type",
+        "vocalization_type",
     }
 
     # Find required column names that are absent from the input table.
@@ -286,15 +281,17 @@ def main():
     if table["embedding_file"].duplicated().any():
         raise ValueError("Duplicate embedding filenames in analysis table.")
 
-    embeddings = load_embeddings(table)
+    embeddings = load_embeddings(table, EMBEDDINGS_DIR)
     summaries = []
 
     subsets = {
-        # Select every call for the full-dataset experiment.
-        "all_calls": np.ones(len(table), dtype = bool),
-        # Select only C60 calls to explore structure while holding the annotated call type constant.
-        "C60": table["call_type"].eq("C60").to_numpy(),
+        f"all_{VOCALIZATION}": np.ones(len(table), dtype=bool),
     }
+
+    if VOCALIZATION == "Call":
+        subsets["C60"] = (
+            table["vocalization_type"].eq("C60").to_numpy()
+        )
 
     for subset_name, mask in subsets.items(): 
         # Filter metadata using the same mask as the embeddings and rebuild consecutive row indices.
@@ -304,10 +301,10 @@ def main():
         if len(subset_table) < max(
             MIN_CLUSTER_SIZE, MIN_SAMPLES, 3
         ):
-            print(f"Skipping {subset_name}: too few calls")
+            print(f"Skipping {subset_name}: too few vocalizations")
             continue
 
-        #Normalize each call vector to unit length
+        #Normalize each vocalization vector to unit length
         # Scale each embedding to unit Euclidean length, removing differences in overall vector magnitude.
         normalized = normalize(embeddings[mask], norm = "l2")
 
@@ -352,6 +349,7 @@ def main():
                 name = f"{subset_name}_{representation}",
                 representation = representation, 
                 retained_variance = variance,
+                OUTPUT_DIR=OUTPUT_DIR,
             )
             summaries.append(summary)
     

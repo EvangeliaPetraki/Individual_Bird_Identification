@@ -7,13 +7,8 @@ from pipeline_config import EMBEDDINGS_DIR, ANALYSIS_DIR
 TABLE_PATH = ANALYSIS_DIR / "analysis_table.csv"
 OUTPUT_DIR = ANALYSIS_DIR / "Cosine_Similarity"
 
-# PROJECT_DIR = Path(__file__).resolve().parent
 
-# TABLE_PATH = PROJECT_DIR / "Analysis" / "analysis_table.csv"
-# EMBEDDINGS_DIR = PROJECT_DIR / "Call_Embeddings"
-# OUTPUT_DIR = PROJECT_DIR / "Analysis" / "Cosine_Similarity"
-
-def load_embedding(filename):
+def load_embedding(filename, EMBEDDINGS_DIR):
 
     # Load the embedding for the given filename 
     path = EMBEDDINGS_DIR / filename
@@ -41,7 +36,7 @@ def load_embedding(filename):
     # Unit-length vectors allow cosine similarity to be computed directly using their dot product.
     return vector / length
 
-def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
+def compare_vocalizations_within_individuals(TABLE_PATH, OUTPUT_DIR, EMBEDDINGS_DIR):
     table = pd.read_csv(
             TABLE_PATH,
             # Read identifiers and population labels as text, preserving their categorical meaning.
@@ -54,7 +49,7 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
             "embedding_file",
             "individual_id",
             "population",
-            "call_type",
+            "vocalization_type",
         }
     
     # Find required column names that are absent from the input table.
@@ -97,14 +92,14 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
             )
 
         population = populations[0]
-        n_calls = len(group)
+        n_vocalizations = len(group)
 
         # Start with undefined similarities (NaN); zero pairs does not mean zero similarity.
         summary = {
             "individual_id": individual_id,
             "population": population,
-            "n_calls": n_calls,
-            "n_call_types": group["call_type"].nunique(),
+            "n_vocalizations": n_vocalizations,
+            "n_vocalization_types": group["vocalization_type"].nunique(),
             "n_pairs": 0,
             "mean_similarity": np.nan,
             "median_similarity": np.nan,
@@ -117,19 +112,19 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
         }
 
         # A bird with one call has no within-individual pairs.
-        if n_calls <2: 
+        if n_vocalizations <2: 
             summary_rows.append(summary)
             # Keep the one-call bird in the summary, but skip calculations that require a pair.
             continue
 
         # Each row contains one normalized call embedding.
-        # Stack vectors in metadata order into an n_calls by n_features matrix; unequal vector sizes raise an error.
+        # Stack vectors in metadata order into an n_vocalizations by n_features matrix; unequal vector sizes raise an error.
         embeddings = np.stack([
-            load_embedding(filename)
+            load_embedding(filename, EMBEDDINGS_DIR)
             for filename in group["embedding_file"]
         ])
 
-        # Entry [i, j] is the cosine similarity of calls i and j.
+        # Entry [i, j] is the cosine similarity of vocalizations i and j.
         # Matrix multiplication calculates every pairwise dot product; normalization makes each one a cosine similarity. ??? I dont understand what is happening. Also what is this @ symbol doing
         similarities = embeddings @ embeddings.T
         # embeddings is a matrix with one call per row and one embedding feature per column. 
@@ -151,7 +146,7 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
         # A-A, B-B, C-C comparisons are 1
         # A-B = B-A etc
         # So we only want the upper triangle of comparisons
-        first, second = np.triu_indices(n_calls, k=1)
+        first, second = np.triu_indices(n_vocalizations, k=1)
 
         # Paired indexing extracts one score for each selected pair, excluding diagonal self-similarities near 1. ??? how do the first and second work
         # np.triu_indices() returns:
@@ -163,11 +158,11 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
         scores = similarities[first, second]
 
         # Keep labels aligned with embedding rows so pair indices also select the correct call types.
-        call_types = group["call_type"].to_numpy()
+        vocalization_types = group["vocalization_type"].to_numpy()
         filenames = group["embedding_file"].to_numpy()
 
         # Create one Boolean per pair: True for matching call types, False for different types. ??? how does this function work
-        same_type = call_types[first] == call_types[second] 
+        same_type = vocalization_types[first] == vocalization_types[second] 
 
         # Iterate through aligned pair indices, scores, and type matches to retain traceable call-level comparisons.
         for i,j, score, same in zip(
@@ -178,13 +173,13 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
                 "population": population,
                 "embedding_1": filenames[i],
                 "embedding_2": filenames[j],
-                "call_type_1": call_types[i],
-                "call_type_2": call_types[j],
-                "same_call_type": bool(same),
+                "vocalization_type_1": vocalization_types[i],
+                "vocalization_type_2": vocalization_types[j],
+                "same_vocalization_type": bool(same),
                 "cosine_similarity": float(score),
             })
 
-        # Summarize this bird's unique pairs; pairs share calls, so they are not independent observations.
+        # Summarize this bird's unique pairs; pairs share vocalizations, so they are not independent observations.
         summary.update({
             "n_pairs": len(scores),
             # Average all pairs for this bird, including both matching and different call types.
@@ -223,9 +218,9 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
         "population",
         "embedding_1",
         "embedding_2",
-        "call_type_1",
-        "call_type_2",
-        "same_call_type",
+        "vocalization_type_1",
+        "vocalization_type_2",
+        "same_vocalization_type",
         "cosine_similarity",
     ]
 
@@ -255,7 +250,7 @@ def compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR):
 
     return summary_table
 
-def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
+def compare_vocalizations_within_populations(TABLE_PATH, OUTPUT_DIR, EMBEDDINGS_DIR):
     table = pd.read_csv(
         TABLE_PATH,
         # Read identifiers and population labels as text, preserving their categorical meaning.
@@ -270,7 +265,7 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
         "embedding_file",
         "individual_id",
         "population",
-        "call_type",
+        "vocalization_type",
     ]
 
     for column in required:
@@ -292,7 +287,7 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
 
     pair_rows = []
 
-    # Never compare calls belonging to different populations.
+    # Never compare vocalizations belonging to different populations.
     for population, group in data.groupby(
         "population", sort=False
     ):
@@ -306,7 +301,7 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
             continue
 
         embeddings = np.stack([
-            load_embedding(filename)
+            load_embedding(filename, EMBEDDINGS_DIR)
             for filename in group["embedding_file"]
         ])
 
@@ -320,12 +315,12 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
         first, second = np.triu_indices(len(group), k=1)
 
         bird_ids = group["individual_id"].to_numpy()
-        call_types = group["call_type"].to_numpy()
+        vocalization_types = group["vocalization_type"].to_numpy()
         filenames = group["embedding_file"].to_numpy()
 
         for i, j in zip(first, second):
             same_bird = bird_ids[i] == bird_ids[j]
-            same_type = call_types[i] == call_types[j]
+            same_type = vocalization_types[i] == vocalization_types[j]
 
             pair_rows.append({
                 "population": population,
@@ -333,8 +328,8 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
                 "individual_2": bird_ids[j],
                 "embedding_1": filenames[i],
                 "embedding_2": filenames[j],
-                "call_type_1": call_types[i],
-                "call_type_2": call_types[j],
+                "vocalization_type_1": vocalization_types[i],
+                "vocalization_type_2": vocalization_types[j],
                 "bird_relation": (
                     "same_bird" if same_bird else "different_birds"
                 ),
@@ -372,7 +367,7 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
     )
 
     # These statistics pool call pairs, giving more weight to birds
-    # with more recorded calls.
+    # with more recorded vocalizations.
     comparison_columns = [
         "population",
         "bird_relation",
@@ -412,7 +407,7 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
         .groupby(
             [
                 "population",
-                "call_type_1",
+                "vocalization_type_1",
                 "bird_relation",
                 "individual_1",
                 "individual_2",
@@ -424,7 +419,7 @@ def compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR):
             mean_similarity=("cosine_similarity", "mean"),
         )
         .reset_index()
-        .rename(columns={"call_type_1": "call_type"})
+        .rename(columns={"vocalization_type_1": "vocalization_type"})
     )
 
     output_dir = Path(OUTPUT_DIR) / "Within_Population"
@@ -831,10 +826,10 @@ def plot_within_bird_similarity(summary_table, output_dir):
 
 def main():
 
-    individual_summary = compare_calls_within_individuals(TABLE_PATH, OUTPUT_DIR)
+    individual_summary = compare_vocalizations_within_individuals(TABLE_PATH, OUTPUT_DIR, EMBEDDINGS_DIR)
     plot_within_bird_similarity(individual_summary, OUTPUT_DIR)
 
-    compare_calls_within_populations(TABLE_PATH, OUTPUT_DIR)
+    compare_vocalizations_within_populations(TABLE_PATH, OUTPUT_DIR, EMBEDDINGS_DIR)
     plot_population_comparisons(OUTPUT_DIR)
 
 

@@ -14,8 +14,8 @@ env/
 
 # Dataset and generated results
 /Data/
+/Song Embeddings/
 /Call Embeddings/
-/Call_Embeddings/
 /Analysis/
 
 # Downloaded model files

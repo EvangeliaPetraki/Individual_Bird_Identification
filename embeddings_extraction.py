@@ -1,11 +1,6 @@
 from pathlib import Path
 from math import gcd
 import csv
-import wave #greatest common divisor - megistos koinos diairetis
-from datasets import load_dataset, Audio
-from io import BytesIO
-import json
-import fsspec
 import numpy as np
 
 import soundfile as sf #library for reading and writing sound files
@@ -14,13 +9,8 @@ from scipy.signal import resample_poly #this function chages the sample rate of 
 
 from perch_hoplite.zoo import model_configs #imports the module that provides predefined model configurations and loading functions
 
-from pipeline_config import(
-    DATASET_DIR,
-    MODEL_NAME,
-    EMBEDDINGS_DIR,
-)
+from pipeline_config import MODEL_NAME, DATASET_DIR, EMBEDDINGS_DIR, INDIVIDUAL_PREFIX, FILENAME_PREFIX, ANNOTATION_COLUMN
 
-OUTPUT_DIR = EMBEDDINGS_DIR
 
 # TARGET_SR = 32000 #this is given in the model configuration, and it is the sample rate that the model expects. The audio will be resampled to this sample rate if it is not already at this sample rate.
 # WINDOW_SAMPLES = 5*TARGET_SR #this is the number of samples in the window that will be used for the model. It is calculated as 5 seconds multiplied by the target sample rate. This means that the model will process 5 seconds of audio at a time.
@@ -114,10 +104,10 @@ def extract_embedding(model, waveform: np.ndarray) -> np.ndarray:
 
     return vector #return the final embedding vector, which is a numpy array of shape (embedding_dim,) and represents the average embedding of the entire waveform.
 
-def read_raven_annotations(path: Path):
+def read_raven_annotations(path: Path, annotation_column):
     with path.open('r', encoding='utf-8-sig', newline='') as file: 
         reader = csv.DictReader(file, delimiter='\t')
-        needed = {'Selection', 'Begin Time (s)', 'End Time (s)', 'Call type'}
+        needed = {'Selection', 'Begin Time (s)', 'End Time (s)', annotation_column}
 
         if not needed.issubset(set(reader.fieldnames or [])):
             raise ValueError(f'Missing columns in {path}: {needed - set(reader.fieldnames or [])}') 
@@ -134,6 +124,7 @@ def find_named_file(folder: Path, stem: str, suffix: str):
     
 def main():
 
+    OUTPUT_DIR = EMBEDDINGS_DIR
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True) # create the output directory and any necessary parent directories if they do not already exist. The exist_ok=True argument allows the function to succeed if the directory already exists.
 
     print(
@@ -147,7 +138,7 @@ def main():
     # model = model_configs.load_model_by_name("perch_v2_cpu") # load the Perch v2 CPU model using the load_model_by_name function from the model_configs module. This function returns a model object that can be used for embedding extraction.
 
     manifest_path = OUTPUT_DIR / 'metadata.csv'
-    columns = ['embedding_file', 'individual_id', 'recording', 'annotation_file','selection', 'start_seconds', 'end_seconds', 'duration_seconds','call_type', 'low_freq_hz', 'high_freq_hz', 'channel']
+    columns = ['embedding_file', 'individual_id', 'recording', 'annotation_file','selection', 'start_seconds', 'end_seconds', 'duration_seconds','vocalization_type', 'low_freq_hz', 'high_freq_hz', 'channel']
 
     columns = ["model_name"] + columns
     
@@ -155,7 +146,7 @@ def main():
         writer = csv.DictWriter(manifest, fieldnames=columns)
         writer.writeheader()
         for folder in sorted(DATASET_DIR.iterdir()):
-            if not folder.is_dir() or not folder.name.startswith('DL_C'):
+            if not folder.is_dir() or not folder.name.startswith(INDIVIDUAL_PREFIX):
                 continue
 
             try:
@@ -175,11 +166,11 @@ def main():
             individual_out = OUTPUT_DIR / folder.name
             individual_out.mkdir(exist_ok=True)
 
-            for row in read_raven_annotations(annotation_path):
+            for row in read_raven_annotations(annotation_path, ANNOTATION_COLUMN):
                 start = float(row['Begin Time (s)'])
                 end = float(row['End Time (s)'])
                 selection = row['Selection'].strip()
-                output_path = individual_out / f'call_{int(selection):04d}.npy'
+                output_path = individual_out / f"{FILENAME_PREFIX}_{int(selection):04d}.npy"
 
                 try:
                     if not output_path.exists():
@@ -199,7 +190,7 @@ def main():
                         'start_seconds': start,
                         'end_seconds': end,
                         'duration_seconds': end-start,
-                        'call_type': row['Call type'],
+                        'vocalization_type': row[ANNOTATION_COLUMN].strip(),
                         'low_freq_hz': row.get('Low Freq (Hz)', ''),
                         'high_freq_hz': row.get('High Freq (Hz)', ''),
                         'channel': row.get('Channel', ''),
@@ -207,11 +198,11 @@ def main():
 
                     manifest.flush() # flush the manifest file to ensure that all data is written to disk. This is important to prevent data loss in case of unexpected interruptions during processing.
                     
-                    print(f'{folder.name} call {selection}: saved {output_path}, flush = True')
+                    print(f'{folder.name} vocalization {selection}: saved {output_path}, flush = True')
 
                 except Exception as exc:
                     print(
-                        f"FAILED {folder.name}, call {selection}: "
+                        f"FAILED {folder.name}, vocalization {selection}: "
                         f"{type(exc).__name__}: {exc}",
                         flush=True,
                     )
