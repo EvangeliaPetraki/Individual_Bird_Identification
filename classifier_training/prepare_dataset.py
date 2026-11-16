@@ -4,6 +4,13 @@ import random
 from collections import Counter
 from pathlib import Path
 import sys
+import numpy as np
+import torch
+import pandas as pd
+from torch.utils.data import Dataset
+from opensoundscape.sample import AudioSample
+
+
 
 import soundfile as sf
 
@@ -230,6 +237,103 @@ def assign_splits(examples):
         row["train_class_index"] = class_mapping.get(individual_id, "")
 
     return split_ids, class_mapping
+
+class BirdDataset(Dataset):
+    def __init__(self, manifest_path, preprocessor):
+        # Read the manifest without converting empty validation/test targets
+        # into NaN. Their individual IDs remain available for clustering scores.
+        self.examples = pd.read_csv(manifest_path, keep_default_na=False)
+        self.preprocessor = preprocessor
+
+        if self.examples.empty:
+            raise ValueError(f"Empty manifest: {manifest_path}")
+
+        # Augmentation is enabled only for the training manifest.
+        splits = set(self.examples["split"])
+
+        if len(splits)!=1:
+            raise ValueError("Pass one split's manifest at a time")
+
+
+        self.bypass_augmentations = splits != {"train"}
+
+        clip_duration = preprocessor.sample_duration
+        recording_durations = {}
+        intervals = []
+
+        for _, row in self.examples.iterrows():
+            recording = PROJECT_DIR / row["recording"]
+
+            # Read each recording's duration once, even when many annotated
+            # vocalizations come from the same file.
+    
+            if recording not in recording_durations:
+                info = sf.info(str(recording))
+                recording_durations[recording] = (
+                    info.frames / info.samplerate
+                )
+
+            recording_duration = recording_durations[recording]
+
+            if recording_duration <clip_duration:
+                raise ValueError(f"Recording shorter than requested clip: {recording}")
+
+
+            # Center the fixed-duration input on the annotated vocalization.
+            # Near a recording boundary, shift the window to keep it in bounds.
+
+            center = (
+                float(row["start_seconds"]) + float(row["start_seconds"])
+            ) /2
+
+            start = max(
+                0,
+                min(
+                    center - clip_duration /2,
+                    recording_duration - clip_duration,
+                ),
+            )
+
+            intervals.append({
+                "file": str(recording),
+                "start_time": start,
+                "end_time": start + clip_duration,
+            })
+
+        # OpenSoundscape uses this three-part index to locate audio intervals.
+        # No label columns are needed here: we attach our target explicitly below.
+
+        self.clip_df = pd.DataFrame(intervals).set_index(["file", "start_time", "end_time"])
+
+    def __len__(self):
+        return len(self.examples)
+
+    def __getitem__(self, index):
+        row = self.examples.iloc[index]       
+
+        # Build the audio request, then let the preprocessor load the waveform
+        # and turn it into the spectrogram stored in sample.data.
+
+        sample= AudioSample.from_series(self.clip_df.iloc[index])
+
+        sample = self.preprocessor.forward(
+            sample,
+            bypass_augmentations= self.bypass_augmentations,
+        )
+
+        # Preserve identifiers for matching embeddings back to annotations.
+
+        sample.clip_id = row["example_id"]
+        sample.individual_id = row["individual_id"]
+
+        # Only training individuals have classification targets.
+        # Never use the held-out marker -1 in the classification loss.
+        
+        target = row["train_class_index"]
+        sample.target = int(target) if target != "" else -1
+
+        return sample
+
 
 def main(): 
 

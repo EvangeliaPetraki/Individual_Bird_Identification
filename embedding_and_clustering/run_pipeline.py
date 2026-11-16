@@ -1,7 +1,7 @@
-import embeddings_extraction
-import metadata_csv_creation
-import cosine_sim
-import hdbscan
+import embedding_and_clustering.embeddings_extraction as embeddings_extraction
+import embedding_and_clustering.metadata_csv_creation as metadata_csv_creation
+import embedding_and_clustering.cosine_sim as cosine_sim
+import embedding_and_clustering.hdbscan as hdbscan
 
 def main():
     embeddings_extraction.main()
