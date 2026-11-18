@@ -15,9 +15,9 @@
               "state": {
                 "file": "notes/Dataset Preparation.canvas",
                 "viewState": {
-                  "x": -295.6322235552352,
-                  "y": 503.3075498295916,
-                  "zoom": -1.2729789694757045
+                  "x": -1241.2944366042384,
+                  "y": 3399.1584360393804,
+                  "zoom": -0.0014761449319392272
                 }
               },
               "icon": "lucide-layout-dashboard",
@@ -193,6 +193,11 @@
   },
   "active": "c5d04ad739878996",
   "lastOpenFiles": [
+    "classifier_training/model.py",
+    "classifier_training/__pycache__/prepare_dataset.cpython-314.pyc",
+    "classifier_training/__pycache__/preprocessor.cpython-314.pyc",
+    "classifier_training/__pycache__",
+    "classifier_training/dataset_prep_test.py",
     "classifier_training/prepare_dataset.py.md",
     "notes/Dataset Preparation.canvas",
     "notes/Dataset Preparation.md",
