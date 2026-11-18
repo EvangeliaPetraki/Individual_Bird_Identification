@@ -13,15 +13,15 @@
             "state": {
               "type": "canvas",
               "state": {
-                "file": "notes/Whiteboard.canvas",
+                "file": "notes/Dataset Preparation.canvas",
                 "viewState": {
-                  "x": -1504.5702120078872,
-                  "y": -1357.9925878677832,
-                  "zoom": -0.2709708671768567
+                  "x": 733.7447380517832,
+                  "y": 206.71353962607066,
+                  "zoom": -1.0613591132314222
                 }
               },
               "icon": "lucide-layout-dashboard",
-              "title": "Whiteboard"
+              "title": "Dataset Preparation"
             }
           }
         ]
@@ -193,7 +193,10 @@
   },
   "active": "c5d04ad739878996",
   "lastOpenFiles": [
-    "notes",
-    "notes/Whiteboard.canvas"
+    "classifier_training/prepare_dataset.py.md",
+    "notes/Dataset Preparation.canvas",
+    "notes/Dataset Preparation.md",
+    "notes/Whiteboard.canvas",
+    "notes"
   ]
 }

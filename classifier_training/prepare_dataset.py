@@ -10,8 +10,6 @@ import pandas as pd
 from torch.utils.data import Dataset
 from opensoundscape.sample import AudioSample
 
-
-
 import soundfile as sf
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
