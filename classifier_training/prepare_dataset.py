@@ -281,7 +281,7 @@ class BirdDataset(Dataset):
             # Near a recording boundary, shift the window to keep it in bounds.
 
             center = (
-                float(row["start_seconds"]) + float(row["start_seconds"])
+                float(row["start_seconds"]) + float(row["end_seconds"])
             ) /2
 
             start = max(
