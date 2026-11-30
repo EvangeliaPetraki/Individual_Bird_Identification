@@ -15,9 +15,9 @@
               "state": {
                 "file": "notes/Pipeline.canvas",
                 "viewState": {
-                  "x": -3746.8885445242768,
-                  "y": 1190.2761604796683,
-                  "zoom": -3.5677039573231966
+                  "x": -4913.447301506046,
+                  "y": -775.9853592094279,
+                  "zoom": -3.065113640044133
                 }
               },
               "icon": "lucide-layout-dashboard",
@@ -193,6 +193,11 @@
   },
   "active": "c5d04ad739878996",
   "lastOpenFiles": [
+    "Training_Results/Call/20261130_125955_665451/last.pth",
+    "Training_Results/Call/20261130_125955_665451/settings.json",
+    "Training_Results/Call/20261130_125955_665451/metrics.csv",
+    "Training_Results/Call/20261130_125955_665451",
+    "classifier_training/__pycache__/pipeline_config.cpython-314.pyc",
     "notes/Pipeline.canvas",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_similarity.csv",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_embeddings.npy",
@@ -202,10 +207,6 @@
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_embeddings.npy",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_call_order.csv",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_similarity.png",
-    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird",
-    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_similarity.csv",
-    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_embeddings.npy",
-    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_call_order.csv",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_similarity.png",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/train_similarity.png",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/before_training/validation_similarity.png",

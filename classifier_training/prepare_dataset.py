@@ -3,7 +3,7 @@ import math
 import random
 from collections import Counter
 from pathlib import Path
-import sys
+# import sys
 import numpy as np
 import torch
 import pandas as pd
@@ -12,8 +12,8 @@ from opensoundscape.sample import AudioSample
 
 import soundfile as sf
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT_ROOT))
+# PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# sys.path.insert(0, str(PROJECT_ROOT))
 
 from pipeline_config import(
     PROJECT_DIR,

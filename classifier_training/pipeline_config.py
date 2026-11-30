@@ -1,6 +1,7 @@
 from pathlib import Path
 
-PROJECT_DIR = Path(__file__).resolve().parent
+# PROJECT_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 MODEL_NAME = "birdnet_V2.4"
 # MODEL_NAME = "perch_v2_cpu"
