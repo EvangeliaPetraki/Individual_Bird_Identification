@@ -15,13 +15,14 @@ from prepare_dataset import BirdDataset, PROJECT_DIR, VOCALIZATION
 from preprocessor import PasserinePreprocessor
 
 
+# This function is useful because normally PyTorch tries to combine samples into batched tensors automatically. This function overrides this behavir telling it to preserve access to each sample's data and metadata
 def keep_samples(samples):
     """Preserve each call's tensor and metadata."""
     return samples
 
 
 def extract_embeddings(model, dataset, device):
-    """Extract embeddings without augmentation or weight updates."""
+    # Extract embeddings without augmentation or weight updates.
     dataset.bypass_augmentations = True
 
     loader = DataLoader(
@@ -29,20 +30,24 @@ def extract_embeddings(model, dataset, device):
         batch_size=8,
         shuffle=False,
         num_workers=0,
-        collate_fn=keep_samples,
+        collate_fn=keep_samples, # this parameter accepts the batch-building function. This function can stack, pad, reorganize or combine samples, depending on the task and the data
     )
 
-    vectors = []
-    records = []
+    vectors = [] #-> the embeddings produced by the model
+    records = [] #-> the sample ids and the individual ids of the birds 
 
-    model.eval()
-    with torch.no_grad():
+    model.eval() # we switch the model to evaluation model. THis changes the behaviour of layers such as dropout and batch normalization to use their evaluation behavior. Reduces memory use.
+
+    with torch.no_grad(): #-> disables gradient tracking because we extract features, not training
+
         for samples in loader:
-            inputs = torch.stack([s.data for s in samples]).to(device)
-            embeddings, _ = model(inputs)
+            inputs = torch.stack([s.data for s in samples]).to(device) # for each batch, this takes every sample's tensor, stacks the tensors into one batch sensor and moves it to device 
 
-            vectors.append(embeddings.cpu().numpy())
-            records.extend(
+            embeddings, _ = model(inputs) # runs the batch through the model. The model returns 2 outputs: the code keeps the embeddings and ignores the second output using _
+
+            vectors.append(embeddings.cpu().numpy()) # moves the embeddins to cpu memory, converts them into a numpy array and adds the whole batch array to vectors.
+
+            records.extend( #creates one dictionary per sample and adds those dictionaries to records. records.extend adds each individual dictionary while records.append would add one batch array
                 {
                     "example_id": s.clip_id,
                     "individual_id": s.individual_id,
@@ -50,11 +55,12 @@ def extract_embeddings(model, dataset, device):
                 for s in samples
             )
 
-    return np.concatenate(vectors), pd.DataFrame(records)
+    return np.concatenate(vectors), pd.DataFrame(records) #returns 2 objects: One array containing all embeddings and a table with all the rows corresponding to all IDs. 
 
 
 def save_matrix(embeddings, metadata, split, output_dir):
-    """Order calls by bird, compute similarities, and save the heatmap."""
+    # Order calls by bird, compute similarities, and save the heatmap.
+    
     # Natural ordering: DL_C2 precedes DL_C10.
     metadata["bird_number"] = (
         metadata["individual_id"].str.extract(r"(\d+)$")[0].astype(int)
@@ -76,6 +82,86 @@ def save_matrix(embeddings, metadata, split, output_dir):
 
     ids = metadata["individual_id"].to_numpy()
 
+    # Rank other calls by similarity, excluding self-matches.
+    scores = similarity.copy()
+    np.fill_diagonal(scores, -np.inf)
+
+    k = min(5, len(ids) - 1)
+    if k < 1:
+        raise ValueError("Retrieval requires at least two calls.")
+
+    # Stable sorting gives repeatable ordering when scores are exactly tied.
+    neighbors = np.argsort(-scores, axis=1, kind="stable")[:, :k]
+
+    call_ids = metadata["example_id"].to_numpy()
+    matches = ids[neighbors] == ids[:, None]
+
+    # One row per query call, including its nearest match.
+    retrieval = pd.DataFrame({
+        "example_id": call_ids,
+        "individual_id": ids,
+        "nearest_call": call_ids[neighbors[:, 0]],
+        "nearest_bird": ids[neighbors[:, 0]],
+        "nearest_similarity": scores[
+            np.arange(len(ids)), neighbors[:, 0]
+        ],
+        "top1_correct": matches[:, 0],
+        "precision_at_k": matches.mean(axis=1),
+        "hit_at_k": matches.any(axis=1),
+    })
+
+    # Save the full ranking of the top k neighbors for inspection.
+    ranked_matches = pd.DataFrame({
+        "example_id": np.repeat(call_ids, k),
+        "individual_id": np.repeat(ids, k),
+        "rank": np.tile(np.arange(1, k + 1), len(ids)),
+        "neighbor_call": call_ids[neighbors].ravel(),
+        "neighbor_bird": ids[neighbors].ravel(),
+        "similarity": np.take_along_axis(
+            scores, neighbors, axis=1
+        ).ravel(),
+        "same_bird": matches.ravel(),
+    })
+
+    # Give each bird equal weight in the macro-average.
+    per_bird = retrieval.groupby("individual_id").agg(
+        n_calls=("example_id", "size"),
+        top1_accuracy=("top1_correct", "mean"),
+        precision_at_k=("precision_at_k", "mean"),
+        hit_at_k=("hit_at_k", "mean"),
+    )
+
+    summary = pd.DataFrame([{
+        "split": split,
+        "k": k,
+        "n_calls": len(ids),
+        "top1_accuracy": retrieval["top1_correct"].mean(),
+        "macro_top1_accuracy": per_bird["top1_accuracy"].mean(),
+        "precision_at_k": retrieval["precision_at_k"].mean(),
+        "hit_at_k": retrieval["hit_at_k"].mean(),
+    }])
+
+    retrieval.to_csv(
+        output_dir / f"{split}_retrieval.csv", index=False
+    )
+    ranked_matches.to_csv(
+        output_dir / f"{split}_nearest_neighbors.csv", index=False
+    )
+    per_bird.to_csv(
+        output_dir / f"{split}_retrieval_by_bird.csv"
+    )
+    summary.to_csv(
+        output_dir / f"{split}_retrieval_summary.csv", index=False
+    )
+
+    print(f"\n{split} retrieval:")
+    print(f"Top-1 accuracy: {summary.iloc[0]['top1_accuracy']:.1%}")
+    print(
+        "Average top-1 accuracy across birds: "
+        f"{summary.iloc[0]['macro_top1_accuracy']:.1%}"
+    )
+    print(f"Precision@{k}: {summary.iloc[0]['precision_at_k']:.1%}")
+    print(f"Hit@{k}: {summary.iloc[0]['hit_at_k']:.1%}")
     # Find each bird's block boundaries and label position.
     starts = np.r_[0, np.flatnonzero(ids[1:] != ids[:-1]) + 1]
     ends = np.r_[starts[1:], len(ids)]
