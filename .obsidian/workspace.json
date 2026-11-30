@@ -13,18 +13,36 @@
             "state": {
               "type": "canvas",
               "state": {
-                "file": "notes/Dataset Preparation.canvas",
+                "file": "notes/Pipeline.canvas",
                 "viewState": {
-                  "x": -1241.2944366042384,
-                  "y": 3399.1584360393804,
-                  "zoom": -0.0014761449319392272
+                  "x": -120,
+                  "y": 1480,
+                  "zoom": -2.5388660861317023
                 }
               },
               "icon": "lucide-layout-dashboard",
-              "title": "Dataset Preparation"
+              "title": "Pipeline"
+            }
+          },
+          {
+            "id": "728d8072e72c6202",
+            "type": "leaf",
+            "state": {
+              "type": "canvas",
+              "state": {
+                "file": "notes/Pipeline.canvas",
+                "viewState": {
+                  "x": -3169.230572670686,
+                  "y": 1411.0637486282087,
+                  "zoom": -0.912325189964639
+                }
+              },
+              "icon": "lucide-layout-dashboard",
+              "title": "Pipeline"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -191,17 +209,35 @@
       "bases:Create new base": false
     }
   },
-  "active": "c5d04ad739878996",
+  "active": "728d8072e72c6202",
   "lastOpenFiles": [
-    "classifier_training/model.py",
-    "classifier_training/__pycache__/prepare_dataset.cpython-314.pyc",
-    "classifier_training/__pycache__/preprocessor.cpython-314.pyc",
-    "classifier_training/__pycache__",
-    "classifier_training/dataset_prep_test.py",
-    "classifier_training/prepare_dataset.py.md",
-    "notes/Dataset Preparation.canvas",
-    "notes/Dataset Preparation.md",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_similarity.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_embeddings.npy",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_call_order.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_similarity.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_embeddings.npy",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_call_order.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/train_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_similarity.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_embeddings.npy",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_call_order.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/train_similarity.csv",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/train_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/before_training/validation_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/before_training/train_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_160714_358528/after_training/validation_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_160714_358528/after_training/train_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_160714_358528/before_training/validation_similarity.png",
+    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_160714_358528/before_training/train_similarity.png",
     "notes/Whiteboard.canvas",
-    "notes"
+    "notes/Pipeline.canvas",
+    "notes/Model Training.canvas",
+    "`BirdDataset`.md",
+    "Untitled.md",
+    "classifier_training/prepare_dataset.py.md",
+    "notes/Dataset Preparation.md"
   ]
 }
