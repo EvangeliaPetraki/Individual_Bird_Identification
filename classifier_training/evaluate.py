@@ -104,6 +104,25 @@ def main():
     embeddings = np.concatenate(embedding_batches, axis=0)
     results = pd.DataFrame(records)
 
+    # Attach metadata without changing the embedding/result row order.
+    metadata = dataset.examples[
+        ["example_id", "population", "vocalization_type"]
+    ].copy()
+
+    results = results.merge(
+        metadata,
+        on="example_id",
+        how="left",
+        sort=False,
+        validate="one_to_one",
+        indicator=True,
+    )
+
+    if not results["_merge"].eq("both").all():
+        raise ValueError("Some evaluated calls have no matching metadata.")
+
+    results = results.drop(columns="_merge")
+
     if np.any(np.linalg.norm(embeddings, axis = 1) ==0):
         raise ValueError("A call produced 0 length embeddings")
 
