@@ -5,6 +5,7 @@ from opensoundscape.preprocess.actions import Action, BaseAction, register_actio
 from opensoundscape.preprocess.action_functions import register_action_fn
 import pandas as pd
 import random
+from pipeline_config import DISABLE_AUGMENTATIONS
 
 
 @register_action_fn
@@ -81,10 +82,22 @@ class PasserinePreprocessor(SpectrogramPreprocessor):
             Action(Audio.normalize, is_augmentation=False),
             after_key="trim_audio",
         )
-        self.pipeline.frequency_mask.bypass = True
 
-        self.pipeline.time_mask.bypass = True # Eva - disabled time mask
-        self.pipeline.add_noise.bypass = True # Eva - disabled add noise
+        # self.pipeline.frequency_mask.bypass = True
+        # self.pipeline.time_mask.bypass = True # Eva - disabled time mask
+        # self.pipeline.add_noise.bypass = True # Eva - disabled add noise
+
+        self.pipeline.frequency_mask.bypass = DISABLE_AUGMENTATIONS
+        self.pipeline.frequency_mask.set(max_masks = 1, max_width = 0.02)
+        #max_masks -> maximum number of masked bands. Higher number allows more bands to be hidden
+        #max_width -> maximum width of each mask as fraction of the axis. Higher number allows wider bands to be hidden
+
+        self.pipeline.time_mask.bypass = DISABLE_AUGMENTATIONS # Eva - enabled time mask
+        self.pipeline.time_mask.set(max_masks = 1, max_width = 0.02)
+
+        self.pipeline.add_noise.bypass = DISABLE_AUGMENTATIONS # Eva - enabled add noise
+        self.pipeline.add_noise.set(std=0.01)
+        #std -> standard deviation of added Gaussian noise. Higher number adds stronger noise.
 
         # self.insert_action(
         #     "noise_reduce",

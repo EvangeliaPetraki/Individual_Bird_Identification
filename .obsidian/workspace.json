@@ -15,34 +15,16 @@
               "state": {
                 "file": "notes/Pipeline.canvas",
                 "viewState": {
-                  "x": -120,
-                  "y": 1480,
-                  "zoom": -2.5388660861317023
-                }
-              },
-              "icon": "lucide-layout-dashboard",
-              "title": "Pipeline"
-            }
-          },
-          {
-            "id": "728d8072e72c6202",
-            "type": "leaf",
-            "state": {
-              "type": "canvas",
-              "state": {
-                "file": "notes/Pipeline.canvas",
-                "viewState": {
-                  "x": -3169.230572670686,
-                  "y": 1411.0637486282087,
-                  "zoom": -0.912325189964639
+                  "x": -3746.8885445242768,
+                  "y": 1190.2761604796683,
+                  "zoom": -3.5677039573231966
                 }
               },
               "icon": "lucide-layout-dashboard",
               "title": "Pipeline"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -209,8 +191,9 @@
       "bases:Create new base": false
     }
   },
-  "active": "728d8072e72c6202",
+  "active": "c5d04ad739878996",
   "lastOpenFiles": [
+    "notes/Pipeline.canvas",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_similarity.csv",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_embeddings.npy",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/ovenbird/validation_call_order.csv",
@@ -224,7 +207,6 @@
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_embeddings.npy",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_call_order.csv",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/validation_similarity.png",
-    "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/train_similarity.csv",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/after_training/train_similarity.png",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/before_training/validation_similarity.png",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_161912_192495/before_training/train_similarity.png",
@@ -233,7 +215,6 @@
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_160714_358528/before_training/validation_similarity.png",
     "Training_Results/Call/20261120_154653_076369/similarity_comparison_20261124_160714_358528/before_training/train_similarity.png",
     "notes/Whiteboard.canvas",
-    "notes/Pipeline.canvas",
     "notes/Model Training.canvas",
     "`BirdDataset`.md",
     "Untitled.md",

@@ -26,3 +26,5 @@ else:
 DATASET_DIR = PROJECT_DIR / "Data" / dataset_name
 EMBEDDINGS_DIR = PROJECT_DIR / f"{dataset_name} Embeddings" / MODEL_NAME
 ANALYSIS_DIR = PROJECT_DIR / "Analysis" / MODEL_NAME / dataset_name
+
+DISABLE_AUGMENTATIONS = False

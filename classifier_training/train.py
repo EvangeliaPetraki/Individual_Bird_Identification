@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader
 from model import Resnet18_Classifier
 from prepare_dataset import BirdDataset
 from preprocessor import PasserinePreprocessor
-from pipeline_config import PROJECT_DIR, VOCALIZATION
+from pipeline_config import PROJECT_DIR, VOCALIZATION, DISABLE_AUGMENTATIONS
 
 SEED = 42
 NUM_EPOCHS = 10
@@ -59,7 +59,11 @@ def main():
     dataset = BirdDataset(manifest, preprocessor=preprocessor)
 
     # We disable all augmentation for this initial baseline.
-    dataset.bypass_augmentations = True
+    # dataset.bypass_augmentations = True
+
+    # We try with augmentations on
+    dataset.bypass_augmentations = DISABLE_AUGMENTATIONS
+
 
     # Use only training birds: validation/test birds have target -1.
 
@@ -131,7 +135,7 @@ def main():
         "num_classes": num_classes,
         "vocalization": VOCALIZATION,
         "train_manifest": str(manifest.relative_to(PROJECT_DIR)),
-        "augmentations": False,
+        "augmentations": not DISABLE_AUGMENTATIONS,
         "class_mapping": class_mapping,
         "preprocessing_pipeline": str(preprocessor.pipeline),
     }
