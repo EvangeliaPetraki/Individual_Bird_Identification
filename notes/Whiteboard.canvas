@@ -1,10 +1,11 @@
 {
 	"nodes":[
-		{"id":"dec6c7ba325c6b80","x":-1670,"y":-1720,"width":310,"height":60,"color":"4","type":"text","text":"# Passerine Bird Dataset"},
-		{"id":"3591d826967c6a3c","x":-1975,"y":-1500,"width":271,"height":107,"color":"4","type":"text","text":"## Paper\n- [Online](https://www.nature.com/articles/s41597-026-07131-4#Sec7)\n- [Local](<file:///\"C:/Users/petra/Documents/Italy/FBK/Research/papers/(full) A large-scale acoustic dataset of a passerine with spatially variable vocal behavior_ fine-scale annotations of song and call types.pdf>)"},
-		{"id":"47e84b06020c37b0","x":-1546,"y":-1500,"width":266,"height":320,"color":"4","type":"text","text":"## Description\n- **20 populations**\n- **Songs**\n\t- 4297 songs\n\t- 191 singing males\n\t- 401 song types\n- **Calls**\n\t- 795 calls\n\t- 97 calling males\n\t- 80 call types"},
-		{"id":"54adbab085b66dd9","x":-1760,"y":-2480,"width":580,"height":80,"color":"2","type":"text","text":"# Goal\nLearn Embeddings that distinguish individuals unseen during training"},
-		{"id":"e3617c66b7417c6d","x":-2080,"y":-2200,"width":290,"height":140,"color":"6","type":"text","text":"# Paper Reference: \n- [Online](https://www.nature.com/articles/s41592-026-03303-7)\n- [Local](<file:///C:/Users/petra/Documents/Italy/FBK/Research/papers/(full) Automated identification of individual birds by songenables multi-year recapture from passive acoustic monitoring data.pdf>)"}
+		{"id":"dec6c7ba325c6b80","type":"text","text":"# Passerine Bird Dataset","x":-1670,"y":-1720,"width":310,"height":60,"color":"4"},
+		{"id":"3591d826967c6a3c","type":"text","text":"## Paper\n- [Online](https://www.nature.com/articles/s41597-026-07131-4#Sec7)\n- [Local](<file:///\"C:/Users/petra/Documents/Italy/FBK/Research/papers/(full) A large-scale acoustic dataset of a passerine with spatially variable vocal behavior_ fine-scale annotations of song and call types.pdf>)","x":-1975,"y":-1500,"width":271,"height":107,"color":"4"},
+		{"id":"47e84b06020c37b0","type":"text","text":"## Description\n- **20 populations**\n- **Songs**\n\t- 4297 songs\n\t- 191 singing males\n\t- 401 song types\n- **Calls**\n\t- 795 calls\n\t- 97 calling males\n\t- 80 call types","x":-1546,"y":-1500,"width":266,"height":320,"color":"4"},
+		{"id":"54adbab085b66dd9","type":"text","text":"# Goal\nLearn Embeddings that distinguish individuals unseen during training","x":-1760,"y":-2480,"width":580,"height":80,"color":"2"},
+		{"id":"e3617c66b7417c6d","type":"text","text":"# Paper Reference: \n- [Online](https://www.nature.com/articles/s41592-026-03303-7)\n- [Local](<file:///C:/Users/petra/Documents/Italy/FBK/Research/papers/(full) Automated identification of individual birds by songenables multi-year recapture from passive acoustic monitoring data.pdf>)","x":-2080,"y":-2200,"width":290,"height":140,"color":"6"},
+		{"id":"3fa30d45f767439e","x":-1690,"y":-2200,"width":350,"height":100,"color":"6","type":"text","text":"# GitHub repo\n- [GitHub](https://github.com/sammlapp/ovenbird-individual-recognition)"}
 	],
 	"edges":[
 		{"id":"d2805634b91a88c1","fromNode":"dec6c7ba325c6b80","fromSide":"bottom","toNode":"3591d826967c6a3c","toSide":"top"},
