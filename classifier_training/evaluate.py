@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import torch
 from sklearn.cluster import HDBSCAN
-from sklearn.metrics import adjusted_rand_score
+from sklearn.metrics import adjusted_rand_score, roc_auc_score, roc_curve
 from sklearn.preprocessing import normalize
 from sklearn.decomposition import PCA
 from torch.utils.data import DataLoader
@@ -72,6 +72,109 @@ def save_embedding_map(embeddings, results, output_dir, split):
     )
     fig.savefig(output_dir / "embedding_map.png", dpi=180)
     plt.close(fig)
+
+def evaluate_verification(embeddings, results, output_dir, split):
+    
+    # Dot products of unit-length vectors are cosine similarities.
+    vectors = normalize(embeddings.astype(np.float64), norm="l2")
+
+    bird_ids = results["individual_id"].to_numpy()
+    recordings = results["recording"].to_numpy()
+    starts = results["audio_start"].to_numpy(dtype=float)
+    ends = results["audio_end"].to_numpy(dtype=float)
+
+    score_batches = []
+    target_batches = []
+    excluded_overlap = 0
+
+    # Compare each unordered pair once: no self-pairs or reversed duplicates.
+    for i in range(len(vectors) - 1):
+        candidates = np.arange(i + 1, len(vectors))
+
+        overlap = (
+            (recordings[candidates] == recordings[i])
+            & (starts[candidates] < ends[i])
+            & (ends[candidates] > starts[i])
+        )
+        excluded_overlap += int(overlap.sum())
+        candidates = candidates[~overlap]
+
+        if candidates.size == 0:
+            continue
+
+        score_batches.append(vectors[candidates] @ vectors[i])
+        target_batches.append(bird_ids[candidates] == bird_ids[i])
+
+    if not score_batches:
+        raise ValueError("No eligible verification pairs remain.")
+
+    scores = np.concatenate(score_batches)
+    targets = np.concatenate(target_batches).astype(int)
+
+    if np.unique(targets).size != 2:
+        raise ValueError(
+            "Verification requires both same-bird and different-bird pairs."
+        )
+
+    fpr, tpr, thresholds = roc_curve(
+        targets, scores, pos_label=1, drop_intermediate=False
+    )
+    fnr = 1.0 - tpr
+    auc_value = float(roc_auc_score(targets, scores))
+
+    # Interpolate where false acceptance equals false rejection.
+    difference = fpr - fnr
+    right = np.flatnonzero(difference >= 0)[0]
+
+    if difference[right] == 0:
+        eer = float(fpr[right])
+    else:
+        left = right - 1
+        weight = -difference[left] / (
+            difference[right] - difference[left]
+        )
+        eer = float(
+            fpr[left] + weight * (fpr[right] - fpr[left])
+        )
+
+    pd.DataFrame({
+        "threshold": thresholds,
+        "false_acceptance_rate": fpr,
+        "true_acceptance_rate": tpr,
+        "false_rejection_rate": fnr,
+    }).to_csv(output_dir / "verification_roc.csv", index=False)
+
+    fig, ax = plt.subplots(figsize=(6, 6))
+    ax.plot(fpr, tpr, label=f"ROC-AUC = {auc_value:.3f}")
+    ax.plot([0, 1], [0, 1], "--", color="gray")
+    ax.scatter(
+        [eer], [1.0 - eer],
+        label=f"Interpolated EER = {eer:.2%}",
+        zorder=3,
+    )
+    ax.set(
+        xlabel="False acceptance rate",
+        ylabel="True acceptance rate",
+        title=f"{split.capitalize()} pairwise bird verification",
+        xlim=(0, 1),
+        ylim=(0, 1),
+    )
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+    fig.savefig(output_dir / "verification_roc.png", dpi=180)
+    plt.close(fig)
+
+    return {
+        "protocol": "all_unique_nonoverlapping_pairs",
+        "score": "cosine_similarity",
+        "eer_method": "linear_interpolation_of_roc",
+        "eer": eer,
+        "roc_auc": auc_value,
+        "n_pairs": int(len(targets)),
+        "n_same_bird_pairs": int(targets.sum()),
+        "n_different_bird_pairs": int((targets == 0).sum()),
+        "n_excluded_overlapping_pairs": excluded_overlap,
+    }
 
 def main():
     parser = argparse.ArgumentParser()
@@ -165,8 +268,16 @@ def main():
 
     # Attach metadata without changing the embedding/result row order.
     metadata = dataset.examples[
-        ["example_id", "population", "vocalization_type"]
+        ["example_id", "population", "vocalization_type", "recording"]
     ].copy()
+
+    # Actual input windows used by BirdDataset, rather than annotation intervals.
+    metadata["audio_start"] = (
+        dataset.clip_df.index.get_level_values("start_time").to_numpy()
+    )
+    metadata["audio_end"] = (
+        dataset.clip_df.index.get_level_values("end_time").to_numpy()
+    )
 
     results = results.merge(
         metadata,
@@ -228,7 +339,7 @@ def main():
     metrics = {
         "checkpoint": str(args.checkpoint.resolve()),
         "epoch": checkpoint["epoch"],
-        "split": "validation",
+        "split": args.split,
         "n_calls": len(results),
         "n_individuals": int(results["individual_id"].nunique()),
         "n_clusters": n_clusters,
@@ -242,6 +353,12 @@ def main():
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     output_dir = args.checkpoint.parent / f"{args.split}_{timestamp}"
     output_dir.mkdir(parents=True, exist_ok=False)
+    metrics["verification"] = evaluate_verification(
+        embeddings,
+        results,
+        output_dir,
+        args.split,
+    )
     save_embedding_map(embeddings, results, output_dir, args.split)
 
     # Embedding row i corresponds to results.csv row i.
@@ -266,6 +383,12 @@ def main():
     print(f"Unassigned calls: {noise_fraction:.1%}")
     print(f"ARI, all calls: {ari_all:.4f}")
     print(f"ARI, assigned calls: {ari_assigned}")
+    verification = metrics["verification"]
+
+    print(f"Verification pairs: {verification['n_pairs']}")
+    print(f"Verification EER: {verification['eer']:.2%}")
+    print(f"Verification ROC-AUC: {verification['roc_auc']:.4f}")
+
     print(f"Results saved to: {output_dir}")
 
 
