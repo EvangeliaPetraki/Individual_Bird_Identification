@@ -12,8 +12,8 @@ from sklearn.preprocessing import normalize
 from sklearn.decomposition import PCA
 from torch.utils.data import DataLoader
 
-from model import Resnet18_Classifier
-from prepare_dataset import BirdDataset
+from model import Resnet18_Classifier, BirdNETFeatureClassifier
+from prepare_dataset import BirdDataset, BirdNETFeatureDataset
 from preprocessor import PasserinePreprocessor
 from pipeline_config import PROJECT_DIR, VOCALIZATION
 
@@ -200,8 +200,14 @@ def main():
     if settings["vocalization"] != VOCALIZATION:
         raise ValueError("Checkpoint and selected vocalization do not match")
 
-    model = Resnet18_Classifier(
-        num_classes=settings["num_classes"]
+    # model = Resnet18_Classifier(
+    #     num_classes=settings["num_classes"]
+    # )
+
+    model = BirdNETFeatureClassifier(
+        num_classes=settings["num_classes"],
+        input_dim=1024,
+        embedding_dim=128,
     )
 
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -211,14 +217,27 @@ def main():
     model.eval()
 
      # Use the same preprocessing settings used during training.
-    preprocessor = PasserinePreprocessor()
+    # preprocessor = PasserinePreprocessor()
 
-    dataset = BirdDataset(
-        PROJECT_DIR / "Data" / "Splits" / VOCALIZATION / f"{args.split}.csv",
-        preprocessor= preprocessor,
+    # dataset = BirdDataset(
+    #     PROJECT_DIR / "Data" / "Splits" / VOCALIZATION / f"{args.split}.csv",
+    #     preprocessor= preprocessor,
+    # )
+
+    # dataset.bypass_augmentations = True
+
+    dataset = BirdNETFeatureDataset(
+        manifest_path=(
+            PROJECT_DIR
+            / "Data"
+            / "Splits"
+            / VOCALIZATION
+            / f"{args.split}.csv"
+        ),
+        embeddings_dir=(
+            PROJECT_DIR / "Call Embeddings" / "birdnet_V2.4"
+        ),
     )
-
-    dataset.bypass_augmentations = True
 
     # Ensure validation identities were not training identities.
     training_ids = set(settings["class_mapping"])
@@ -231,67 +250,117 @@ def main():
         raise ValueError("Training manifest contains birds absent from checkpoint.")
 
     # Preserve manifest order so saved embeddings match their metadata rows.
+    # loader = DataLoader(
+    #     dataset,
+    #     batch_size=8,
+    #     shuffle=False,
+    #     num_workers=0,
+    #     collate_fn=keep_samples,
+    # )
+
+    # embedding_batches = []
+    # records = []
+
+    # # No gradients are needed: we are measuring, not updating the model.
+    # with torch.no_grad(): 
+    #     for batch_samples in loader: 
+    #         inputs = torch.stack(
+    #             [sample.data for sample in batch_samples]
+    #         ).to(device)
+
+    #         embeddings, _ = model(inputs)
+
+    #         if not torch.isfinite(embeddings).all().item():
+    #             raise ValueError("Non-finite embeddigns detected.")
+
+    #         embedding_batches.append(embeddings.cpu().numpy())
+
+    #         for sample in batch_samples:
+    #             records.append({
+    #                 "example_id": sample.clip_id,
+    #                 "individual_id": sample.individual_id,
+    #             })
+
+    # # Each row represents one call, with 512 features.
+    # embeddings = np.concatenate(embedding_batches, axis=0)
+    # results = pd.DataFrame(records)
+
+    # # Attach metadata without changing the embedding/result row order.
+    # metadata = dataset.examples[
+    #     ["example_id", "population", "vocalization_type", "recording"]
+    # ].copy()
+
+    # # Actual input windows used by BirdDataset, rather than annotation intervals.
+    # metadata["audio_start"] = (
+    #     dataset.clip_df.index.get_level_values("start_time").to_numpy()
+    # )
+    # metadata["audio_end"] = (
+    #     dataset.clip_df.index.get_level_values("end_time").to_numpy()
+    # )
+
+    # results = results.merge(
+    #     metadata,
+    #     on="example_id",
+    #     how="left",
+    #     sort=False,
+    #     validate="one_to_one",
+    #     indicator=True,
+    # )
+
+    # Keep feature vectors in the same order as the manifest rows.
     loader = DataLoader(
         dataset,
         batch_size=8,
         shuffle=False,
         num_workers=0,
-        collate_fn=keep_samples,
     )
 
     embedding_batches = []
-    records = []
 
-    # No gradients are needed: we are measuring, not updating the model.
-    with torch.no_grad(): 
-        for batch_samples in loader: 
-            inputs = torch.stack(
-                [sample.data for sample in batch_samples]
-            ).to(device)
+    # Extract the learned 128-dimensional representation.
+    with torch.no_grad():
+        for features, _ in loader:
+            features = features.to(device)
 
-            embeddings, _ = model(inputs)
+            embeddings, _ = model(features)
 
             if not torch.isfinite(embeddings).all().item():
-                raise ValueError("Non-finite embeddigns detected.")
+                raise ValueError("Non-finite embeddings detected.")
 
             embedding_batches.append(embeddings.cpu().numpy())
 
-            for sample in batch_samples:
-                records.append({
-                    "example_id": sample.clip_id,
-                    "individual_id": sample.individual_id,
-                })
-
-    # Each row represents one call, with 512 features.
+    # Shape: [number_of_calls, 128].
     embeddings = np.concatenate(embedding_batches, axis=0)
-    results = pd.DataFrame(records)
 
-    # Attach metadata without changing the embedding/result row order.
-    metadata = dataset.examples[
-        ["example_id", "population", "vocalization_type", "recording"]
-    ].copy()
+    # shuffle=False means these rows match the embedding order.
+    results = dataset.examples[
+        [
+            "example_id",
+            "individual_id",
+            "population",
+            "vocalization_type",
+            "recording",
+        ]
+    ].copy().reset_index(drop=True)
 
-    # Actual input windows used by BirdDataset, rather than annotation intervals.
-    metadata["audio_start"] = (
-        dataset.clip_df.index.get_level_values("start_time").to_numpy()
-    )
-    metadata["audio_end"] = (
-        dataset.clip_df.index.get_level_values("end_time").to_numpy()
-    )
+    # The cached BirdNET features were extracted from annotated intervals,
+    # then padded as needed. Padding adds no extra recorded audio.
+    # Use those intervals when excluding overlapping verification pairs.
+    results["audio_start"] = dataset.examples[
+        "start_seconds"
+    ].to_numpy(dtype=float)
 
-    results = results.merge(
-        metadata,
-        on="example_id",
-        how="left",
-        sort=False,
-        validate="one_to_one",
-        indicator=True,
-    )
+    results["audio_end"] = dataset.examples[
+        "end_seconds"
+    ].to_numpy(dtype=float)
 
-    if not results["_merge"].eq("both").all():
+    if len(embeddings) != len(results):
+        raise ValueError("Embedding and metadata counts do not match.")
+
+    # if not results["_merge"].eq("both").all():
         raise ValueError("Some evaluated calls have no matching metadata.")
 
-    results = results.drop(columns="_merge")
+    # results = results.drop(columns="_merge")
 
     if np.any(np.linalg.norm(embeddings, axis = 1) ==0):
         raise ValueError("A call produced 0 length embeddings")

@@ -308,10 +308,8 @@ class BirdDataset(Dataset):
 
     def __getitem__(self, index):
         row = self.examples.iloc[index]       
-
-        # Build the audio request, then let the preprocessor load the waveform
-        # and turn it into the spectrogram stored in sample.data.
-
+        
+        # Build the audio request, then let the preprocessor load the waveform and turn it into the spectrogram stored in sample.data.
         sample= AudioSample.from_series(self.clip_df.iloc[index])
 
         sample = self.preprocessor.forward(
@@ -332,7 +330,53 @@ class BirdDataset(Dataset):
 
         return sample
 
+class BirdNETFeatureDataset(Dataset):
+    def __init__(self, manifest_path, embeddings_dir):
+        self.examples = pd.read_csv(manifest_path, keep_default_na=False)
+        self.embeddings_dir = Path(embeddings_dir)
 
+        if self.examples.empty:
+            raise ValueError(f"Empty manifest: {manifest_path}")
+
+        if len(set(self.examples["split"])) !=1:
+            raise ValueError("Pass one split's manifest at a time")
+
+
+    def __len__(self):
+        return len(self.examples)
+
+    def __getitem__(self, index):
+        row = self.examples.iloc[index]
+
+        feature_path = (
+            self.embeddings_dir
+            / row["individual_id"]
+            / f"call_{int(row['selection']):04d}.npy"
+        )
+
+        vector = np.load(feature_path, allow_pickle=False)
+
+        if vector.shape != (1024,):
+            raise ValueError(
+                f"Expected shape (1024,), got {vector.shape}"
+                f"{feature_path}")
+
+        features = torch.tensor(vector, dtype = torch.float32)
+
+        if not torch.isfinite(features).all().item():
+            raise ValueError(f"Non-finite features: {feature_path}")
+
+        target_value = row["train_class_index"]
+
+        if row["split"] == "train" and target_value == "":
+            raise ValueError(
+                f"Missing training target: {row['example_id']}"
+            )
+
+        target = int(target_value) if target_value != "" else -1
+
+        return features, target
+    
 def main(): 
 
     # Protect saved experiment splits from being replaced accidentally. Reusing fixed splits lets later model comparisons use the same birds.

@@ -7,13 +7,13 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from model import Resnet18_Classifier
-from prepare_dataset import BirdDataset
+from model import Resnet18_Classifier, BirdNETFeatureClassifier
+from prepare_dataset import BirdDataset, BirdNETFeatureDataset
 from preprocessor import PasserinePreprocessor
 from pipeline_config import PROJECT_DIR, VOCALIZATION, DISABLE_AUGMENTATIONS
 
 SEED = 42
-NUM_EPOCHS = 10
+NUM_EPOCHS = 20
 BATCH_SIZE = 8
 LEARNING_RATE = 5e-4
 WEIGHT_DECAY = 0.01
@@ -56,7 +56,8 @@ def main():
     )
 
     preprocessor = PasserinePreprocessor()
-    dataset = BirdDataset(manifest, preprocessor=preprocessor)
+    # dataset = BirdDataset(manifest, preprocessor=preprocessor)
+    dataset = BirdNETFeatureDataset(manifest, embeddings_dir = PROJECT_DIR / "Call Embeddings" / "birdnet_V2.4",)
 
     # We disable all augmentation for this initial baseline.
     # dataset.bypass_augmentations = True
@@ -98,14 +99,16 @@ def main():
         batch_size = BATCH_SIZE,
         shuffle = True,
         num_workers = 0,
-        collate_fn = collate_samples,
+        # collate_fn = collate_samples, # this if we train ResNet
+        collate_fn = None, # this if we train BirdNet 
         generator = generator,
     )
 
     # The model returns:
     # embeddings: [batch_size, 512]
     # logits:     [batch_size, num_classes]
-    model = Resnet18_Classifier(num_classes=num_classes).to(device)
+    # model = Resnet18_Classifier(num_classes=num_classes).to(device)
+    model = BirdNETFeatureClassifier(num_classes= num_classes).to(device)
 
     # Cross-entropy compares raw logits against the true bird class.
     # Do not apply softmax before passing logits to this loss.
@@ -201,7 +204,7 @@ def main():
                 print(
                     f"Epoch {epoch +1}/{NUM_EPOCHS} | "
                     f"Batch {batch_number}/{len(loader)} |"
-                    f"Loss {loss.item()}:.4f"
+                    f"Loss {loss.item():.4f}"
                 )
 
                 metrics = {

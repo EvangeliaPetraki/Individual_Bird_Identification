@@ -217,6 +217,21 @@ class Resnet18_Bottleneck_Classifier(nn.Module):
         logits = self.classifier(x)
         return feat, logits
 
+class BirdNETFeatureClassifier(nn.Module):
+    def __init__(self, num_classes, input_dim = 1024, embedding_dim = 128):
+        super().__init__()
+
+        self.embedder = nn.Sequential(
+            nn.Linear(input_dim, 256),
+            nn.ReLU(),
+            nn.Linear(256, embedding_dim),
+        )
+        self.classifier = nn.Linear(embedding_dim, num_classes)
+
+    def forward(self, features):
+        embeddings = self.embedder(features)
+        logits = self.classifier(embeddings)
+        return embeddings, logits
 
 class HawkEarsOneModel(torch.nn.Module):
     """select one of the hawkears ensembled models, add separate classification head"""
