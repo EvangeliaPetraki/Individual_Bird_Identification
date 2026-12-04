@@ -7,8 +7,8 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from model import Resnet18_Classifier, BirdNETFeatureClassifier
-from prepare_dataset import BirdDataset, BirdNETFeatureDataset
+from model import Resnet18_Classifier, BirdNETFeatureClassifier, PerchFeatureClassifier
+from prepare_dataset import BirdDataset, BirdNETFeatureDataset, PerchFeatureDataset
 from preprocessor import PasserinePreprocessor
 from pipeline_config import PROJECT_DIR, VOCALIZATION, DISABLE_AUGMENTATIONS
 
@@ -57,7 +57,8 @@ def main():
 
     preprocessor = PasserinePreprocessor()
     # dataset = BirdDataset(manifest, preprocessor=preprocessor)
-    dataset = BirdNETFeatureDataset(manifest, embeddings_dir = PROJECT_DIR / "Call Embeddings" / "birdnet_V2.4",)
+    # dataset = BirdNETFeatureDataset(manifest, embeddings_dir = PROJECT_DIR / "Call Embeddings" / "birdnet_V2.4",)
+    dataset = PerchFeatureDataset(manifest, embeddings_dir=(PROJECT_DIR / "Call Embeddings" / "perch_v2_cpu"),input_dim=1536,)
 
     # We disable all augmentation for this initial baseline.
     # dataset.bypass_augmentations = True
@@ -108,7 +109,8 @@ def main():
     # embeddings: [batch_size, 512]
     # logits:     [batch_size, num_classes]
     # model = Resnet18_Classifier(num_classes=num_classes).to(device)
-    model = BirdNETFeatureClassifier(num_classes= num_classes).to(device)
+    # model = BirdNETFeatureClassifier(num_classes= num_classes).to(device)
+    model = PerchFeatureClassifier(num_classes=num_classes,input_dim = 1536).to(device)
 
     # Cross-entropy compares raw logits against the true bird class.
     # Do not apply softmax before passing logits to this loss.

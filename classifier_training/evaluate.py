@@ -12,8 +12,8 @@ from sklearn.preprocessing import normalize
 from sklearn.decomposition import PCA
 from torch.utils.data import DataLoader
 
-from model import Resnet18_Classifier, BirdNETFeatureClassifier
-from prepare_dataset import BirdDataset, BirdNETFeatureDataset
+from model import Resnet18_Classifier, BirdNETFeatureClassifier, PerchFeatureClassifier
+from prepare_dataset import BirdDataset, BirdNETFeatureDataset, PerchFeatureDataset
 from preprocessor import PasserinePreprocessor
 from pipeline_config import PROJECT_DIR, VOCALIZATION
 
@@ -204,10 +204,16 @@ def main():
     #     num_classes=settings["num_classes"]
     # )
 
-    model = BirdNETFeatureClassifier(
-        num_classes=settings["num_classes"],
-        input_dim=1024,
-        embedding_dim=128,
+    # model = BirdNETFeatureClassifier(
+    #     num_classes=settings["num_classes"],
+    #     input_dim=1024,
+    #     embedding_dim=128,
+    # )
+
+    model = PerchFeatureClassifier(
+        num_classes = settings["num_classes"],
+        input_dim=1536,
+        embedding_dim = 128,
     )
 
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -226,18 +232,29 @@ def main():
 
     # dataset.bypass_augmentations = True
 
-    dataset = BirdNETFeatureDataset(
-        manifest_path=(
-            PROJECT_DIR
-            / "Data"
-            / "Splits"
-            / VOCALIZATION
-            / f"{args.split}.csv"
-        ),
-        embeddings_dir=(
-            PROJECT_DIR / "Call Embeddings" / "birdnet_V2.4"
-        ),
-    )
+    # dataset = BirdNETFeatureDataset(
+    #     manifest_path=(
+    #         PROJECT_DIR
+    #         / "Data"
+    #         / "Splits"
+    #         / VOCALIZATION
+    #         / f"{args.split}.csv"
+    #     ),
+    #     embeddings_dir=(
+    #         PROJECT_DIR / "Call Embeddings" / "birdnet_V2.4"
+    #     ),
+    # )
+
+    dataset = PerchFeatureDataset(
+            manifest_path=(
+                PROJECT_DIR / "Data" / "Splits"
+                / VOCALIZATION / f"{args.split}.csv"
+            ),
+            embeddings_dir=(
+                PROJECT_DIR / "Call Embeddings" / "perch_v2_cpu"
+            ),
+            input_dim=1536,
+        )
 
     # Ensure validation identities were not training identities.
     training_ids = set(settings["class_mapping"])
@@ -358,7 +375,7 @@ def main():
         raise ValueError("Embedding and metadata counts do not match.")
 
     # if not results["_merge"].eq("both").all():
-        raise ValueError("Some evaluated calls have no matching metadata.")
+        # raise ValueError("Some evaluated calls have no matching metadata.")
 
     # results = results.drop(columns="_merge")
 
