@@ -12,13 +12,14 @@ env/
 .env
 .env.*
 
-# Dataset and generated results
+# Dataset, Models and generated results
 /Data/
 /Old results/
 /Song Embeddings/
 /Call Embeddings/
 /Analysis/
 /Training_Results/
+/Models/
 
 # Downloaded model files
 *.tflite
