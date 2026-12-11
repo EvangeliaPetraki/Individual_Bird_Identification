@@ -21,14 +21,14 @@ SEED = 42
 BATCH_SIZE = 8
 
 WARMUP_EPOCHS = 5
-FINETUNE_EPOCHS = 30
+FINETUNE_EPOCHS = 15
 
 WARMUP_LEARNING_RATE = 1e-3
 FINETUNE_LEARNING_RATE = 1e-5
 
 # Set these after inspecting the loaded model summary.
 EMBEDDING_LAYER_NAME = "GLOBAL_AVG_POOL"
-FIRST_TRAINABLE_LAYER_NAME = "POST_CONV_1"
+FIRST_TRAINABLE_LAYER_NAME = "BLOCK_4-4_CONV_1"
 
 def make_tf_dataset(source, shuffle=False):
     """Wrap our Python audio reader in a batched TensorFlow dataset."""

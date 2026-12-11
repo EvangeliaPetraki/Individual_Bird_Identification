@@ -27,10 +27,10 @@ from pipeline_config import PROJECT_DIR, VOCALIZATION
 BATCH_SIZE = 8
 
 CLUSTERING_SETTINGS = {
-    "min_cluster_size": 3,
-    "min_samples": 2,
-    "metric": "euclidean",
-    "algorithm": "brute",
+    "min_cluster_size": 3, #smallest permitted cluster - each cluster must have 3 calls or more
+    "min_samples": 2, # how hdbscan judges local density. Increasing it makes clustering more conservative often increasing noise. 
+    "metric": "euclidean", #how distance between embedding vectors is measured - here vectors are first normalized to unit length so distances reflect direction rather than vector magnitude. For normalized vectors Euclidean distance and cosine similarity are related as: (Euclidean distance)^2 = 2*(1-cosine similarity). Thus, higher cosine similarity means smaller euclidean distance. However we might have different results if we switch the metric to cosine. 
+    "algorithm": "brute", #how distances are computed. This selects direct distance calculations rather than a tree-based search. In the brute algorith direct calculations are used while in the tree-based search points are organized spatially so that some comparisons are avoided. 
 }
 
 def save_similarity_heatmap(vectors, results, output_dir):
