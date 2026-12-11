@@ -201,6 +201,8 @@ def main():
     # Load the original pretrained model.
     birdnet = load_birdnet()
 
+    birdnet.summary(line_length=180, expand_nested=True)
+
 
     if (
         EMBEDDING_LAYER_NAME is None
